@@ -1,0 +1,56 @@
+ <!doctype html>
+<html>
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Herbs & Vedas — Admin</title>
+  <script src="https://unpkg.com/axios/dist/axios.min.js"></script>
+  <style>body{font-family:Arial;max-width:980px;margin:20px auto;padding:10px} input,textarea{width:100%;padding:8px;margin:6px 0} .row{display:flex;gap:8px}</style>
+</head>
+<body>
+  <h2>Admin — Herbs & Vedas</h2>
+  <div>
+    <label>Admin Token (x-admin-token):</label>
+    <input id="admintoken" placeholder="admin-demo or your-token" />
+  </div>
+  <div style="display:flex;gap:10px;margin-top:10px">
+    <button onclick="loadProducts()">Load Products</button>
+    <button onclick="loadOrders()">Load Orders</button>
+  </div>
+
+  <div id="content"></div>
+
+  <script>
+    const API = (location.hostname === 'localhost' || location.hostname === '127.0.0.1') ? 'http://localhost:5000/api' : location.origin + '/api';
+    function headers(){ return { 'x-admin-token': document.getElementById('admintoken').value || 'admin-demo' }; }
+
+    async function loadProducts(){
+      const r = await axios.get(API + '/admin/products', { headers: headers() });
+      const html = r.data.map(p=>`<div style="border:1px solid #ddd;padding:8px;margin:6px"><b>${p.title}</b> — ₹${p.price}<div>${p.desc}</div><div><button onclick="editProduct('${p._id}')">Edit</button> <button onclick="deleteProduct('${p._1d}')">Delete</button></div></div>`).join('');
+      document.getElementById('content').innerHTML = '<h3>Products</h3>' + html + addProductForm();
+    }
+    function addProductForm(){
+      return `
+      <div style="margin-top:12px;border:1px dashed #ccc;padding:8px">
+        <h4>Add product</h4>
+        <input id="ptitle" placeholder="Title" />
+        <input id="pprice" placeholder="Price" />
+        <input id="pcat" placeholder="Category" />
+        <input id="pimg" placeholder="Image URL" />
+        <textarea id="pdesc" placeholder="Description"></textarea>
+        <button onclick="createProduct()">Create</button>
+      </div>
+      `;
+    }
+    async function createProduct(){
+      const p = { title:document.getElementById('ptitle').value, price:parseFloat(document.getElementById('pprice').value||0), category:document.getElementById('pcat').value, img:document.getElementById('pimg').value, desc:document.getElementById('pdesc').value };
+      await axios.post(API + '/admin/products', p, { headers: headers() });
+      loadProducts();
+    }
+    async function deleteProduct(id){ if(!confirm('Delete product?')) return; await axios.delete(API + '/admin/products/' + id, { headers: headers() }); loadProducts(); }
+    async function editProduct(id){ const r = await axios.get(API + '/products/' + id); const p = r.data; const title = prompt('Title', p.title); if(title===null) return; p.title=title; await axios.put(API + '/admin/products/' + id, p, { headers: headers() }); loadProducts(); }
+
+    async function loadOrders(){ const r = await axios.get(API + '/admin/orders', { headers: headers() }); const html = r.data.map(o=>`<div style="border:1px solid #ddd;padding:8px;margin:6px"><b>${o.orderId}</b> — ₹${o.total}<div>${o.customer.name} • ${o.customer.phone}</div><div>Status: ${o.status}</div></div>`).join(''); document.getElementById('content').innerHTML = '<h3>Orders</h3>' + html; }
+  </script>
+</body>
+</html>
